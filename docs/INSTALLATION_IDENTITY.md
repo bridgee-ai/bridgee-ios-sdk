@@ -69,7 +69,9 @@ validá-la em JavaScript e chamar o método legado.
 
 URLSession é efêmero, sem cookies, cache ou credenciais persistentes. O destino
 é fixo HTTPS. Redirects não encaminham o token. O corpo é limitado a 16 KiB antes
-de acumular/decodificar; erros HTTP não acumulam seu corpo. Somente 200 é sucesso.
+de acumular/decodificar; erros HTTP não acumulam seu corpo. Somente 200 é sucesso. Erros HTTP retornam o código estável
+match_http_error:STATUS (por exemplo 402 para saldo, 409 para conflito e 503
+para indisponibilidade), sem corpo do servidor.
 Request idle timeout é 12 segundos e resource timeout é 20 segundos. Textos de
 erro externos não são devolvidos ou logados como mensagens de rede.
 

@@ -39,7 +39,12 @@ final class BoundedMatchTransportTests: XCTestCase {
         let session = URLSession(configuration: .ephemeral); defer { session.invalidateAndCancel() }
         for status in [204, 302, 401, 402, 404, 409, 503] {
             let task = session.dataTask(with: url); defer { task.cancel() }; var calls = 0
-            let operation = BoundedMatchOperation { result in calls += 1; if case .success = result { XCTFail("Error status cannot be accepted") } }
+            let operation = BoundedMatchOperation { result in
+                calls += 1
+                if case .failure(let error) = result {
+                    if status != 404 { XCTAssertEqual(error.localizedDescription, "match_http_error:\(status)") }
+                } else { XCTFail("Error status cannot be accepted") }
+            }
             operation.urlSession(session, dataTask: task, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!) { XCTAssertEqual($0, .cancel) }
             operation.urlSession(session, dataTask: task, didReceive: Data("private-server-error".utf8))
             operation.urlSession(session, task: task, didCompleteWithError: nil)
