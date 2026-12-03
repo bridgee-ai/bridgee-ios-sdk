@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'BridgeeAiSDK'
-  s.version          = '2.0.0'
+  s.version          = '3.0.0'
   s.summary          = 'SDK de atribuição completo para conectar campanhas de marketing com instalações iOS'
   
   s.description      = <<-DESC
@@ -23,5 +23,6 @@ Pod::Spec.new do |s|
   
   # Frameworks necessários
   s.frameworks = 'Foundation', 'UIKit'
+  s.libraries = 'sqlite3'
   
 end

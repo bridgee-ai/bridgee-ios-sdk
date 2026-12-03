@@ -7,7 +7,7 @@ let package = Package(
     name: "BridgeeSDK",
     // Define o Minimum Deployment Target como iOS 14.0
     platforms: [
-        .iOS(.v14) 
+        .iOS(.v14), .macOS(.v10_15)
     ],
     products: [
         // O produto de biblioteca consumível
@@ -29,7 +29,8 @@ let package = Package(
             resources: [
                 // Inclui o Privacy Manifest como um recurso
                 .process("Resources/PrivacyInfo.xcprivacy")
-            ]
+            ],
+            linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         // O target de testes
         .testTarget(

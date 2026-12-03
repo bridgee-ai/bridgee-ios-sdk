@@ -3,6 +3,16 @@ import Foundation
 // Estrutura interna para o corpo da solicitação (Request Body)
 internal struct APIRequest: Codable {
     let metadata: [MetadataEntry]
+    let installationID: String?
+    let consentGranted: Bool?
+    enum CodingKeys: String, CodingKey {
+        case metadata
+        case installationID = "installation_id"
+        case consentGranted = "consent_granted"
+    }
+    init(metadata: [MetadataEntry], installationID: String? = nil, consentGranted: Bool? = nil) {
+        self.metadata = metadata; self.installationID = installationID; self.consentGranted = consentGranted
+    }
 
     struct MetadataEntry: Codable {
         let key: String
@@ -41,23 +51,14 @@ internal enum APIError: Error, LocalizedError {
                 case .cannotFindHost, .cannotConnectToHost:
                     return "Cannot connect to server. Please check your connection."
                 default:
-                    return "Network error: \(urlError.localizedDescription)"
+                    return "Network request failed. Please try again."
                 }
             }
-            return "Network error: \(error.localizedDescription)"
+            return "Network request failed. Please try again."
         case .decodingError:
             return "Error processing server response. Please try again."
         case .serverError(let statusCode):
-            switch statusCode {
-            case 401:
-                return "Invalid credentials. Please check your tenantId and tenantKey."
-            case 400, 402...499:
-                return "Bad request calling bridgee.api - please contact support"
-            case 500...599:
-                return "Bridgee server error - please contact support"
-            default:
-                return "Server error (code \(statusCode)). Please try again."
-            }
+            return "match_http_error:\(statusCode)"
         case .notFound:
             return "Attribution data not found. Returning empty UTM data."
         case .unconfigured:
