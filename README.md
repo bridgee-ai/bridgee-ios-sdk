@@ -1,4 +1,4 @@
-# Bridgee iOS SDK 3.0.0
+# Bridgee iOS SDK 3.0.1
 
 A versão 3.0.0 implementa identidade persistente,
 consentimento explícito e retentativas de match sem repetir a tentativa de entrega
@@ -6,18 +6,23 @@ da campanha. Ler a [migração](docs/INSTALLATION_IDENTITY.md) e os
 [distribuição e limites](RELEASE_CANDIDATE.md). iOS 14+, Swift 5.5+, sem dependências de
 Firebase ou bibliotecas externas; usa Foundation, CryptoKit e SQLite do sistema.
 
+A correção 3.0.1 usa `NSPrivacyCollectedDataTypeProductInteraction` no manifesto
+de privacidade, conforme o enum Apple. A versão 3.0.0 continha o identificador
+inválido `NSPrivacyCollectedDataTypeUsageData`; atualizar o pin antes de validar
+ou distribuir um app. O contrato de atribuição da versão 3 permanece o mesmo.
+
 ## Instalar
 
 No Swift Package Manager, produto/module `BridgeeSDK`. Usar a tag
-`3.0.0` e conferir seu commit nas
+`3.0.1` e conferir seu commit nas
 [Releases](https://github.com/bridgee-ai/bridgee-ios-sdk/releases):
 
 ```swift
-.package(url: "https://github.com/bridgee-ai/bridgee-ios-sdk.git", from: "3.0.0")
+.package(url: "https://github.com/bridgee-ai/bridgee-ios-sdk.git", from: "3.0.1")
 ```
 
 No CocoaPods, o nome é `BridgeeAiSDK` e o module importado é `BridgeeAiSDK`.
-Tag SPM não publica pod. O podspec corresponde a 3.0.0, mas a publicação no CocoaPods é independente:
+Tag SPM não publica pod. O podspec corresponde a 3.0.1, mas a publicação no CocoaPods é independente:
 verificar o registry antes de mudar Podfile/lockfile de cliente. A tag SPM não
 substitui versões anteriores nem altera aplicativos já distribuídos.
 
