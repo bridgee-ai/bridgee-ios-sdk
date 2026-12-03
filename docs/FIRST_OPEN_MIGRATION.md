@@ -1,18 +1,18 @@
 # firstOpen: API preservada, entrega analytics alterada
 
-Alvos candidatos: Android 3.0.0, iOS 2.0.0 e React Native 0.2.0. Esta nota não confirma publicação nem atualização de aplicativos clientes.
+Alvos candidatos: Android 3.0.0, iOS 3.0.0 e React Native 0.2.0. Esta nota não confirma publicação nem atualização de aplicativos clientes.
 
 - `firstOpen`, MatchBundle, retorno UTM e callback/completion/Promise existentes continuam disponíveis. Não substituir chamadas do app por um evento manual Firebase.
 - Bridgee deixa deliberadamente de entregar `first_open` e `<tenant>_first_open` ao AnalyticsProvider. Firebase é o responsável por `first_open`; a integração de ecommerce existente continua responsável por `purchase`, sem duplicação pela Bridgee.
 - Permanecem `campaign_details`, `<tenant>_campaign_details` e as propriedades `install_source`, `install_medium` e `install_campaign`. Hífens do tenant são normalizados para sublinhados nos nomes dos eventos. Os parâmetros de campanha conservam `utm_source`, `utm_medium`, `utm_campaign`, `source`, `medium` e `campaign`.
 - RN novo filtra os dois nomes first_open mesmo quando ligado aos SDKs nativos antigos. Isso não atualiza os binários nativos e não promete outras funcionalidades novas dos nativos. Eventos não-alvo continuam passando pelo provider.
-- `dryRun` preserva a resolução e o resultado, sem entrega analytics nativa. Não é um modo offline: pode consultar a API. Os testes desta mudança usam somente doubles locais, sem essas chamadas.
+- No candidato iOS 3.0.0, `dryRun=true` retorna UTMs vazias, sem API, persistência ou analytics. Esta mudança substitui o comportamento de 2.0.0. Ver INSTALLATION_IDENTITY.md.
 
 ## Antes do rollout
 
 Inventariar relatórios, funis, audiências, conversões e exports que dependam de `<tenant>_first_open` ou de parâmetros Bridgee no `first_open`. Esses eventos customizados deixam de chegar nas versões novas; não interpretar a queda como perda de instalações. Usar o `first_open` nativo Firebase para a métrica de primeira abertura, registrando a mudança de definição/data/versão. O `<tenant>_first_open` antigo era emitido após match, não comprovava instalação. A primeira abertura nativa pode representar outra população e outra contagem; tratar a transição como quebra de série/critério, sem equivalência histórica automática ou backfill fabricado. Não somar `campaign_details` e sua variante do tenant: são duas entregas da mesma campanha.
 
-Um retorno de match ou uma entrega de campanha não é um registro idempotente de instalação. Chamadas repetidas de `firstOpen` podem repetir resolução e campanha; não há garantia de exactly-once. As propriedades `install_*` não são identidade de instalação. Não usar essa contagem para faturamento. Uma futura métrica Bridgee de instalações exige contrato e persistência próprios, não a renomeação de matches.
+Um retorno de match ou uma entrega de campanha não é um registro idempotente de instalação. Chamadas repetidas podem consultar novamente com o mesmo UUID. A entrega de campanha tem claim persistente separado; crash ou falha após o claim pode perder a entrega. Não há garantia de exactly-once. As propriedades `install_*` não são identidade de instalação. Não usar essa contagem para faturamento. O candidato de medição depende de contrato e recibo no backend/portal, ainda não implantados; UUID e campanha não comprovam instalação legítima.
 
 ## Validação de compatibilidade
 

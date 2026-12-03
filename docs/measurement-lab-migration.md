@@ -4,7 +4,13 @@ Base inspecionada: `2f2b74bb5c95a6dabe4bf4a988f46aa92fdd65a7` (main em 22/09/202
 
 [Mapa completo, origem e dependências](https://github.com/bridgee-ai/bridgee-measurement-lab/blob/codex/lab-migration-plan/docs/MIGRACAO_BRIDGEE_AI.md).
 
-## Delta desta rodada
+## Atualização do candidato
+
+O candidato iOS 3.0.0 adiciona identidade persistente, claim separado e dryRun
+sem rede. Seguir [INSTALLATION_IDENTITY](INSTALLATION_IDENTITY.md) para a migração;
+o delta abaixo registra a etapa anterior.
+
+## Delta histórico desta migração
 
 A entrega analytics para de emitir `first_open` e `<tenant>_first_open`; Firebase é
 dono desses eventos. O método público firstOpen, completion de dois argumentos,

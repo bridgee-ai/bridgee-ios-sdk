@@ -8,6 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test
+      - name: Typecheck the host integration helper
+        run: |
+          bridgee_bin="$(swift build --show-bin-path)"
+          swiftc -typecheck -I "$bridgee_bin" -I "$bridgee_bin/Modules" Examples/ExampleApp.swift
       - name: Compile iOS Simulator SDK
         run: >-
           xcodebuild -scheme BridgeeSDK -sdk iphonesimulator -configuration Debug

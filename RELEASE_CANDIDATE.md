@@ -1,13 +1,21 @@
-# iOS 2.0.0 release candidate
+# iOS 3.0.0 — candidato não publicado
 
-Source-preparation snapshot recorded on 11 November 2026 before publication: registry publication and release tags had not occurred. Consult the repository Releases for the subsequent authoritative SPM release status; CocoaPods publication is independent.
+Este incremento muda dryRun para não acessar a API e acrescenta identidade
+persistente, consentimento no corpo e claim de entrega separado. As assinaturas
+Swift/Obj-C continuam disponíveis. Ler [INSTALLATION_IDENTITY](docs/INSTALLATION_IDENTITY.md)
+e [FIRST_OPEN_MIGRATION](docs/FIRST_OPEN_MIGRATION.md).
 
-Existing configuration, firstOpen, MatchBundle and provider API signatures remain available, but analytics delivery is deliberately incompatible: Bridgee no longer emits first_open or the configured tenant_first_open. Firebase owns first_open; campaign_details and install_* remain. See [the migration guide](docs/FIRST_OPEN_MIGRATION.md). Preserved signatures do not mean identical analytics behavior.
+A versão 3.0.0 é uma preparação, não uma tag ou publicação. Não altera a release
+SPM 2.0.0 nem publica CocoaPods. Registro, assinaturas, artefatos finais e aprovação
+de release continuam necessários para distribuição. Não atualizar um lockfile de
+cliente como se esta versão já estivesse no registry.
 
-Use Android3.0.0 and iOS2.0.0 for this change. CocoaPods ~>1.1 includes1.2.0 but excludes2.0.0, avoiding an implicit policy change in old RN consumers. RN0.2.0 is the pre-1.0 breaking-update boundary.
+Os nativos Android/iOS candidatos 3.0.0 precisam ser publicados e verificados antes
+de distribuir a ponte React Native com os novos pins. O protocolo correspondente
+no backend/portal continua desativado e não implantado. Nenhum SDK, sozinho, ativa
+contrato ou saldo de produção.
 
-Native packages must be published and verified first. Then update RN pins to Android3.0.0 and exact iOS2.0.0, rebuild and retest the exact tarball and native consumers. RN pins remain Android2.3.0 and iOS~>1.1 until then. Do not publish this intermediate RN package as a completed native upgrade.
-
-Deferred resolution is navigation context, not install proof or attribution. Hosts own allowed routes, login-pending state, durable acknowledgement after displaying content and idempotent navigation. iOS requires explicit continuation after installation; no automatic App Store context transport is claimed. Physical-device/store/Firebase/GA4 and actual customer lockfile/build acceptance remain separate.
-
-No previous version is replaced. Registry publisher access/signing, exact final artifacts and release approval remain required before distribution.
+Ainda faltam app assinado/aparelho/loja, DDL e UL, restore/reinstall, Firebase/GA4,
+identidade do app/replay e jornada real do cliente. A continuação iOS após a App
+Store continua explícita, por exemplo reabrindo o link original. Não há transporte
+automático de contexto pela App Store.

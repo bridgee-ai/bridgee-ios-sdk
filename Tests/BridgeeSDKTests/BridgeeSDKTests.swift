@@ -36,7 +36,7 @@ final class BridgeeSDKTests: XCTestCase {
     override func setUp() {
         super.setUp()
         mockProvider = MockAnalyticsProvider()
-        sdk = BridgeeSDK.shared
+        sdk = BridgeeSDK(identityStore: InstallationIdentityStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
         
         // Configura o SDK para cada teste
         sdk.configure(
@@ -78,7 +78,7 @@ final class BridgeeSDKTests: XCTestCase {
         }
     }
     
-    func testDryRunMode() {
+    func testDryRunMode() throws {
         // Reconfigura para dryRun
         sdk.configure(
             provider: mockProvider,
@@ -87,15 +87,15 @@ final class BridgeeSDKTests: XCTestCase {
             dryRun: true
         )
         
-        sdk.deliverAttribution(APIResponse(utm_source: "TikTok", utm_medium: "paid_social", utm_campaign: "Launch"), tenantId: "test_tenant")
+        try sdk.deliverAttribution(APIResponse(utm_source: "TikTok", utm_medium: "paid_social", utm_campaign: "Launch"), tenantId: "test_tenant")
         
         // No modo dryRun, NENHUM evento deve ser enviado
         XCTAssertEqual(mockProvider.eventLogCount, 0)
         XCTAssertEqual(mockProvider.userPropertySetCount, 0)
     }
     
-    func testDeliveryPreservesCampaignWithoutFirstOpenOrPurchase() {
-        sdk.deliverAttribution(
+    func testDeliveryPreservesCampaignWithoutFirstOpenOrPurchase() throws {
+        try sdk.deliverAttribution(
             APIResponse(utm_source: "TikTok", utm_medium: "paid_social", utm_campaign: "Launch+Summer"),
             tenantId: "test-tenant"
         )

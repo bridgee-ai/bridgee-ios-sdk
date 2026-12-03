@@ -9,219 +9,107 @@ public class UTMData:NSObject {
     public let utm_medium: String
     @objc
     public let utm_campaign: String
+    /// resolved, unmatched, native_google_preserved ou dry_run; não é status financeiro.
+    public let match_state: String
     
     public init(utm_source: String, utm_medium: String, utm_campaign: String) {
         self.utm_source = utm_source
         self.utm_medium = utm_medium
         self.utm_campaign = utm_campaign
+        self.match_state = "resolved"
+    }
+    internal init(utm_source: String, utm_medium: String, utm_campaign: String, state: String) {
+        self.utm_source = utm_source; self.utm_medium = utm_medium; self.utm_campaign = utm_campaign; self.match_state = state
     }
 }
 
-/// A classe principal e ponto de entrada para o BridgeeSDK.
+/// Entrada pública. Configuração é congelada por tentativa; não cruza tenants em voo.
 @available(iOS 14.0, *)
 @objc
 public final class BridgeeSDK: NSObject {
-
-    // 1. Implementação do Singleton
-    @objc
-    public static let shared = BridgeeSDK()
-
-    // 2. Propriedades Internas
-    private var provider: AnalyticsProvider?
-    private var tenantId: String?
-    private var tenantToken: String? // O token em base64
-    private var dryRun: Bool = false
-    private let apiBaseURL = "https://api.bridgee.ai/match"
-    
-    // Prefixo para logs internos
-    private let logPrefix = "[BridgeeSDK]"
-    
-    // Helper para tratar erros e gerar mensagens amigáveis
-    private func handleError(_ error: Error) -> String {
-        let errorMessage: String
-        
-        if let apiError = error as? APIError {
-            errorMessage = apiError.localizedDescription
-        } else {
-            errorMessage = "Unexpected error: \(error.localizedDescription)"
-        }
-        
-        // Log interno para debug
-        print("\(logPrefix) Error: \(errorMessage)")
-        
-        return errorMessage
+    @objc public static let shared = BridgeeSDK()
+    private struct Configuration {
+        let provider: AnalyticsProvider
+        let tenant: String
+        let token: String
+        let dryRun: Bool
     }
-
-    // 3. Método de Configuração (Constructor)
-    /// Configura a instância singleton do SDK.
-    /// Chame este método na inicialização do aplicativo.
-    /// - Parameters:
-    ///   - provider: A implementação do AnalyticsProvider fornecida pelo cliente.
-    ///   - tenantId: Seu ID de tenant fornecido pela Bridgee.
-    ///   - tenantKey: Sua chave de tenant fornecida pela Bridgee.
-    ///   - dryRun: Se true, o SDK registrará no console em vez de enviar eventos.
-    @objc
-    public func configure(
-        provider: AnalyticsProvider,
-        tenantId: String,
-        tenantKey: String,
-        dryRun: Bool = false
-    ) {
-        self.provider = provider
-        self.tenantId = tenantId
-        self.dryRun = dryRun
-        
-        // Monta o tenant-token (Base64)
-        let tokenString = "\(tenantId);\(tenantKey)"
-        if let tokenData = tokenString.data(using: .utf8) {
-            self.tenantToken = tokenData.base64EncodedString()
-        }
+    private let configurationLock = NSLock()
+    private var configuration: Configuration?
+    private let identityStore: InstallationIdentityStore
+    internal typealias Sender = (URLRequest, @escaping (Result<APIResponse, Error>) -> Void) -> Void
+    private let sender: Sender
+    public override init() { self.identityStore = InstallationIdentityStore(); self.sender = MatchTransport.send; super.init() }
+    internal init(identityStore: InstallationIdentityStore, sender: @escaping Sender = MatchTransport.send) { self.identityStore = identityStore; self.sender = sender; super.init() }
+    @objc public func configure(provider: AnalyticsProvider, tenantId: String, tenantKey: String, dryRun: Bool = false) {
+        configurationLock.lock(); defer { configurationLock.unlock() }
+        configuration = Configuration(provider: provider, tenant: tenantId,
+            token: Data("\(tenantId);\(tenantKey)".utf8).base64EncodedString(), dryRun: dryRun)
     }
-
-    // 4. Método Público: firstOpen (compatível com iOS 14.0+)
-    /// Processa o primeiro evento de abertura, aciona a API de match
-    /// e registra os eventos de atribuição usando completion handler.
-    /// - Parameters:
-    ///   - matchBundle: O pacote de dados do usuário.
-    ///   - completion: Callback com UTMData ou nil em caso de erro
-    @objc
-    public func firstOpen(with matchBundle: MatchBundle, completion: @escaping ((UTMData?, String?) -> Void)) {
-        // Verificações de configuração
-        guard let tenantId = self.tenantId else {
-            completion(nil, APIError.unconfigured.localizedDescription)
-            return
-        }
-        
-        guard let tenantToken = self.tenantToken else {
-            completion(nil, APIError.missingTenantToken.localizedDescription)
-            return
-        }
-        
-        // Fazer chamada à API usando completion handler
-        performMatchRequest(bundle: matchBundle, token: tenantToken) { [weak self] result in
-            guard let self = self else {
-                completion(nil, "Internal SDK error. Please try again.")
-                return
-            }
-            
-            switch result {
-            case .success(let response):
-                // Criar objeto UTMData para retorno
-                let utmData = UTMData(
-                    utm_source: response.utm_source,
-                    utm_medium: response.utm_medium,
-                    utm_campaign: response.utm_campaign
-                )
-                
-                self.deliverAttribution(response, tenantId: tenantId)
-
-                completion(utmData, nil)
-            case .failure(let error):
-                // Caso especial para 404 - retorna UTM vazio sem erro
-                if let apiError = error as? APIError, case .notFound = apiError {
-                    let emptyUtmData = UTMData(
-                        utm_source: "",
-                        utm_medium: "",
-                        utm_campaign: ""
-                    )
-                    completion(emptyUtmData, nil)
-                } else {
-                    completion(nil, self.handleError(error))
+    private func snapshot() -> Configuration? {
+        configurationLock.lock(); defer { configurationLock.unlock() }; return configuration
+    }
+    @objc public func firstOpen(with matchBundle: MatchBundle, completion: @escaping ((UTMData?, String?) -> Void)) {
+        firstOpenInternal(with: matchBundle, consent: nil, completion: completion)
+    }
+    @objc public func firstOpen(with bundle: MatchBundle, consentGranted: Bool,
+                               preserveNativeGoogleAttribution: Bool,
+                               completion: @escaping ((UTMData?, String?) -> Void)) {
+        guard consentGranted else { completion(nil, "attribution_consent_required"); return }
+        if preserveNativeGoogleAttribution { completion(emptyUTMs(state: "native_google_preserved"), nil); return }
+        firstOpenInternal(with: bundle, consent: true, completion: completion)
+    }
+    private func firstOpenInternal(with bundle: MatchBundle, consent: Bool?, completion: @escaping ((UTMData?, String?) -> Void)) {
+        guard let configuration = snapshot() else { completion(nil, APIError.unconfigured.localizedDescription); return }
+        guard !configuration.dryRun else { completion(emptyUTMs(state: "dry_run"), nil); return }
+        let metadata = bundle.snapshotMetadata(), store = identityStore
+        DispatchQueue.global(qos: .utility).async {
+            let request: URLRequest
+            do {
+                request = try Self.buildRequest(metadata: metadata, tenant: configuration.tenant,
+                    token: configuration.token, consent: consent, store: store)
+            } catch { completion(nil, "installation_store_unavailable"); return }
+            self.sender(request) { result in
+                switch result {
+                case .success(let response):
+                    do { try self.deliver(response, tenant: configuration.tenant, provider: configuration.provider) }
+                    catch { completion(nil, "installation_store_unavailable"); return }
+                    completion(UTMData(utm_source: response.utm_source, utm_medium: response.utm_medium, utm_campaign: response.utm_campaign), nil)
+                case .failure(let error):
+                    if let api = error as? APIError, case .notFound = api { completion(self.emptyUTMs(), nil) }
+                    else { completion(nil, (error as? APIError)?.localizedDescription ?? "attribution_request_failed") }
                 }
             }
         }
     }
-    
-    /// Explicit policy entry; denied consent and native Google never contact the match API.
-    @objc
-    public func firstOpen(with bundle: MatchBundle, consentGranted: Bool,
-                          preserveNativeGoogleAttribution: Bool,
-                          completion: @escaping ((UTMData?, String?) -> Void)) {
-        guard consentGranted else {
-            completion(nil, "attribution_consent_required")
-            return
-        }
-        if preserveNativeGoogleAttribution {
-            completion(UTMData(utm_source: "", utm_medium: "", utm_campaign: ""), nil)
-            return
-        }
-        firstOpen(with: bundle, completion: completion)
+    internal static func buildRequest(metadata: [APIRequest.MetadataEntry], tenant: String, token: String,
+                                     consent: Bool?, store: InstallationIdentityStore) throws -> URLRequest {
+        if consent == false { throw InstallationIdentityStore.Failure.unavailable }
+        let identity = try store.getOrCreate(tenant: tenant)
+        var request = URLRequest(url: URL(string: "https://api.bridgee.ai/match")!)
+        request.httpMethod = "POST"; request.timeoutInterval = 12
+        request.setValue(token, forHTTPHeaderField: "x-tenant-token")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("BridgeeSDK/3.0.0", forHTTPHeaderField: "User-Agent")
+        request.httpBody = try JSONEncoder().encode(APIRequest(metadata: metadata, installationID: identity, consentGranted: consent))
+        return request
     }
-
-    // Testável sem rede; o contrato público e o callback permanecem iguais.
-    internal func deliverAttribution(_ response: APIResponse, tenantId: String) {
-        guard !dryRun, let provider = provider else { return }
-        let eventParams: [String: Any] = [
-            "utm_source": response.utm_source,
-            "utm_medium": response.utm_medium,
-            "utm_campaign": response.utm_campaign,
-            "source": response.utm_source,
-            "medium": response.utm_medium,
-            "campaign": response.utm_campaign
-        ]
-        // Firebase é responsável por first_open; Bridgee entrega apenas a campanha.
-        let prefix = tenantId.replacingOccurrences(of: "-", with: "_")
-        provider.logEvent(name: "\(prefix)_campaign_details", parameters: eventParams)
-        provider.logEvent(name: "campaign_details", parameters: eventParams)
+    internal func deliverAttribution(_ response: APIResponse, tenantId: String) throws {
+        guard let configuration = snapshot(), !configuration.dryRun else { return }
+        try deliver(response, tenant: tenantId, provider: configuration.provider)
+    }
+    private func deliver(_ response: APIResponse, tenant: String, provider: AnalyticsProvider) throws {
+        guard try identityStore.claimDelivery(tenant: tenant) else { return }
+        let params: [String: Any] = ["utm_source": response.utm_source, "utm_medium": response.utm_medium,
+            "utm_campaign": response.utm_campaign, "source": response.utm_source,
+            "medium": response.utm_medium, "campaign": response.utm_campaign]
+        let prefix = tenant.replacingOccurrences(of: "-", with: "_")
+        provider.logEvent(name: "\(prefix)_campaign_details", parameters: params)
+        provider.logEvent(name: "campaign_details", parameters: params)
         provider.setUserProperty(name: "install_source", value: response.utm_source)
         provider.setUserProperty(name: "install_medium", value: response.utm_medium)
         provider.setUserProperty(name: "install_campaign", value: response.utm_campaign)
     }
-
-    // 5a. Lógica de Rede Interna (compatível com iOS 14.0+)
-    private func performMatchRequest(bundle: MatchBundle, token: String, completion: @escaping (Result<APIResponse, Error>) -> Void) {
-        guard let url = URL(string: apiBaseURL) else {
-            completion(.failure(APIError.invalidURL))
-            return
-        }
-        
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(token, forHTTPHeaderField: "x-tenant-token")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = bundle.asAPIBody()
-
-        // Usa URLSession nativo com completion handler (compatível com iOS 14.0+)
-        let session = URLSession(configuration: MatchTransport.configuration(),
-                                 delegate: MatchRedirectPolicy(), delegateQueue: nil)
-        session.dataTask(with: request) { [weak self] data, response, error in
-            defer { session.finishTasksAndInvalidate() }
-            guard let self = self else {
-                completion(.failure(APIError.networkError(URLError(.unknown))))
-                return
-            }
-            
-            if let error = error {
-                completion(.failure(APIError.networkError(error)))
-                return
-            }
-            
-            guard let httpResponse = response as? HTTPURLResponse else {
-                completion(.failure(APIError.networkError(URLError(.badServerResponse))))
-                return
-            }
-            
-            guard (200...299).contains(httpResponse.statusCode) else {
-                // Tratar 404 como caso especial - não é erro, retorna UTM vazio
-                if httpResponse.statusCode == 404 {
-                    completion(.failure(APIError.notFound))
-                } else {
-                    completion(.failure(APIError.serverError(statusCode: httpResponse.statusCode)))
-                }
-                return
-            }
-            
-            guard let data = data else {
-                completion(.failure(APIError.networkError(URLError(.badServerResponse))))
-                return
-            }
-            
-            do {
-                let apiResponse = try JSONDecoder().decode(APIResponse.self, from: data)
-                completion(.success(apiResponse))
-            } catch {
-                completion(.failure(APIError.decodingError(error)))
-            }
-        }.resume()
-    }
+    private func emptyUTMs(state: String = "unmatched") -> UTMData { UTMData(utm_source: "", utm_medium: "", utm_campaign: "", state: state) }
 }
