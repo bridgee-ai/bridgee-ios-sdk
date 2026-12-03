@@ -1,21 +1,27 @@
-# iOS 3.0.0 — candidato não publicado
+# iOS 3.0.0 — distribuição e limites
 
-Este incremento muda dryRun para não acessar a API e acrescenta identidade
+A fonte 3.0.0 muda dryRun para não acessar a API e acrescenta identidade
 persistente, consentimento no corpo e claim de entrega separado. As assinaturas
 Swift/Obj-C continuam disponíveis. Ler [INSTALLATION_IDENTITY](docs/INSTALLATION_IDENTITY.md)
 e [FIRST_OPEN_MIGRATION](docs/FIRST_OPEN_MIGRATION.md).
 
-A versão 3.0.0 é uma preparação, não uma tag ou publicação. Não altera a release
-SPM 2.0.0 nem publica CocoaPods. Registro, assinaturas, artefatos finais e aprovação
-de release continuam necessários para distribuição. Não atualizar um lockfile de
-cliente como se esta versão já estivesse no registry.
+Swift Package Manager resolve a tag Git `3.0.0` no repositório oficial e o produto
+`BridgeeSDK`. Fixar a tag/commit no Package.resolved e validar o app consumidor.
+A disponibilidade deve ser conferida nas Releases; preparar ou integrar uma PR
+não cria uma tag automaticamente. As tags anteriores permanecem imutáveis.
 
-Os nativos Android/iOS candidatos 3.0.0 precisam ser publicados e verificados antes
-de distribuir a ponte React Native com os novos pins. O protocolo correspondente
-no backend/portal continua desativado e não implantado. Nenhum SDK, sozinho, ativa
-contrato ou saldo de produção.
+CocoaPods é uma distribuição separada: o podspec usa nome `BridgeeAiSDK`, versão
+3.0.0 e source tag `3.0.0`. Uma release SPM não publica esse pod. Não atualizar
+Podfile/lockfile para uma versão ausente no registry. A ponte React Native só
+pode atualizar os pins após verificar também o Android 3.0.0 no Maven.
 
-Ainda faltam app assinado/aparelho/loja, DDL e UL, restore/reinstall, Firebase/GA4,
-identidade do app/replay e jornada real do cliente. A continuação iOS após a App
-Store continua explícita, por exemplo reabrindo o link original. Não há transporte
-automático de contexto pela App Store.
+O protocolo de débito correspondente no backend/portal continua desativado e não
+implantado. Nenhum SDK, sozinho, ativa contrato ou saldo de produção. A tag SPM
+não é prova de débito, aparelho legítimo ou conclusão de instalação de cliente.
+
+A validação da fonte inclui SQLite real, transporte limitado, consentimento,
+retentativas, isolamento por tenant, typecheck do helper, build iOS Simulator e
+lint do podspec. Continuam necessários app assinado/aparelho/loja, DDL e UL,
+restore/reinstall, Firebase/GA4, identidade/replay e jornada real do cliente.
+A continuação iOS após App Store é explícita, por exemplo reabrindo o link
+original. Não há transporte automático de contexto pela App Store.

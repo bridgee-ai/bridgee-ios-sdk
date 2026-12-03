@@ -37,7 +37,7 @@ The SDK is intentionally tiny and centers on three public types plus an internal
 - **`AnalyticsProvider`** (`AnalyticsProvider.swift`) — `@objc` protocol the host app implements to bridge to its analytics SDK (Firebase or otherwise). The SDK has no Firebase dependency; that integration is the caller's responsibility.
 - **`Internal/APIMode.swift`** — request/response Codables and `APIError` (with user-facing messages). When adding new error cases, update `errorDescription` so the public completion's `String?` argument stays meaningful.
 
-The unpublished 3.0.0 candidate deliberately changes dryRun: it returns empty UTMs before persistence, network and analytics. This supersedes the 2.0.0 behavior to avoid live consumption while testing. Use a separate test tenant for attribution tests.
+Version 3.0.0 deliberately changes dryRun: it returns empty UTMs before persistence, network and analytics. This supersedes the 2.0.0 behavior to avoid live consumption while testing. Use a separate test tenant for attribution tests.
 
 ## Public API surface and Obj-C compatibility
 

@@ -1,6 +1,6 @@
 # firstOpen: API preservada, entrega analytics alterada
 
-Alvos candidatos: Android 3.0.0, iOS 3.0.0 e React Native 0.2.0. Esta nota não confirma publicação nem atualização de aplicativos clientes.
+Versões do protocolo: Android 3.0.0, iOS 3.0.0 e React Native 0.2.0. A distribuição de cada plataforma é independente; conferir os registries e tags oficiais. Esta nota não confirma atualização de aplicativos clientes.
 
 - `firstOpen`, MatchBundle, retorno UTM e callback/completion/Promise existentes continuam disponíveis. Não substituir chamadas do app por um evento manual Firebase.
 - Bridgee deixa deliberadamente de entregar `first_open` e `<tenant>_first_open` ao AnalyticsProvider. Firebase é o responsável por `first_open`; a integração de ecommerce existente continua responsável por `purchase`, sem duplicação pela Bridgee.
@@ -29,6 +29,6 @@ Para homologar um app, registrar versões/lockfiles, testar callback/payload ant
 
 ## Versionamento e dependências
 
-A mudança na entrega analytics é incompatível para consumidores desses eventos. Android usa major 3.0.0 e iOS major 2.0.0. Em particular, o intervalo CocoaPods `~> 1.1` aceita 1.2.0, mas não 2.0.0: manter a nova política fora de 1.x evita uma atualização indireta pelo RN antigo. React Native passa de 0.1.0 para 0.2.0.
+A mudança na entrega analytics é incompatível para consumidores desses eventos. Android usa major 3.0.0; a política analytics mudou no iOS 2.0.0, e a identidade/dryRun mudam novamente no iOS 3.0.0. Em particular, o intervalo CocoaPods `~> 1.1` aceita 1.2.0, mas não 2.0.0: manter a nova política fora de 1.x evita uma atualização indireta pelo RN antigo. React Native passa de 0.1.0 para 0.2.0.
 
-O RN candidato ainda fixa Android 2.3.0 e iOS `~> 1.1`. Isso é temporário até a publicação aprovada dos nativos; não apresentar esse pacote intermediário como upgrade nativo completo. A atualização futura dos pins está documentada em `docs/NATIVE_PINS_AFTER_PUBLICATION.md` do repositório React Native, sem aplicação nesta etapa.
+A distribuição RN 0.2.0 depende de verificar os artefatos Android/iOS 3.0.0 nos registries. Os pins de uma preparação local não provam publicação, instalação ou build do cliente. O procedimento está documentado em `docs/NATIVE_PINS_AFTER_PUBLICATION.md` do repositório React Native.
