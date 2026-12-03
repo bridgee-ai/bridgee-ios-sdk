@@ -91,7 +91,7 @@ public final class BridgeeSDK: NSObject {
         request.setValue(token, forHTTPHeaderField: "x-tenant-token")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("BridgeeSDK/3.0.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("BridgeeSDK/3.0.1", forHTTPHeaderField: "User-Agent")
         request.httpBody = try JSONEncoder().encode(APIRequest(metadata: metadata, installationID: identity, consentGranted: consent))
         return request
     }
